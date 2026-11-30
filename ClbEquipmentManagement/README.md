@@ -52,7 +52,7 @@ ClbEquipmentManagement/
 ├─ Simulator/
 │  └─ EquipmentSimulator/             機器シミュレーター（コンソールアプリ。NAK-06 から）
 └─ Database/                          テーブル定義と架空データの SQL
-                                      （000_base.sql、001_tables.sql、002_seed.sql、003_measurements.sql、equipment_list.sql）
+                                      （000_base.sql、001_tables.sql、002_seed.sql、003_measurements.sql、004_received_at.sql、equipment_list.sql）
 ```
 
 これから足すもの：`Adapters/`（MQTT・シリアル・C++ のアダプター。NAK-07 以降）。記事の進み具合に合わせて追加します。
@@ -68,7 +68,7 @@ ClbEquipmentManagement/
 - Git
 - エディタは VS Code（C# Dev Kit）で確認しています。Visual Studio を使う場合は、Visual Studio 2026（18.0）以降が必要です。このサンプルは `net10.0` を対象にしているので、Visual Studio 2022 では開けません（.NET SDK 10.0.404 の環境では「指定された SDK 'Microsoft.NET.Sdk' は見つかりませんでした」と出ました）
 - インターネット接続（最初のビルドで NuGet のパッケージを取得します）
-- CLB のライセンスは要りません。30日間の無料試用で動きます（画面の右上に「試用版（実運用不可）」と出ます）。試用は最初のビルドで始まります。評価目的に限ります。
+- CLB のライセンスは必要ありません。30日間の無料試用で動きます（画面の右上に「試用版（実運用不可）」と出ます）。試用は最初のビルドで始まります。評価目的に限ります。
 
 ### 手順
 
@@ -99,12 +99,12 @@ PowerShell で、同じ画面のまま上から順に実行します（手順5�
    dotnet build Source\LowCodeApp.sln
    ```
 
-5. DB を作る（ログイン用のテーブル、設備台帳のテーブル、架空データ、計測値のテーブル）。`C:\ClbEquipmentManagement.Local\Data\main.db` ができます。
+5. DB を作る（ログイン用のテーブル、設備台帳のテーブル、架空データ、計測値のテーブル、計測値の受信時刻の列）。`C:\ClbEquipmentManagement.Local\Data\main.db` ができます。
 
    ```powershell
    $designer = (Resolve-Path "Source\LowCodeApp.Designer\bin\Debug\net10.0-windows\LowCodeApp.Designer.exe").Path
    $design   = (Resolve-Path "DesignProjects\EquipmentManagement\design").Path
-   foreach ($f in "000_base", "001_tables", "002_seed", "003_measurements") {
+   foreach ($f in "000_base", "001_tables", "002_seed", "003_measurements", "004_received_at") {
      $p = Start-Process -FilePath $designer -Wait -PassThru -ArgumentList @(
        "sql", $design, "--datasource", "Main",
        "--file", (Resolve-Path "Database\$f.sql").Path,
@@ -113,7 +113,7 @@ PowerShell で、同じ画面のまま上から順に実行します（手順5�
    }
    ```
 
-   4つとも終了コードが 0 なら成功です。0 でないときは、`$env:TEMP\clb_<ファイル名>.json` にエラーの内容が書かれています。
+   5つとも終了コードが 0 なら成功です。0 でないときは、`$env:TEMP\clb_<ファイル名>.json` にエラーの内容が書かれています。
    テーブルがすでにあると失敗するので、最初からやり直すときは `C:\ClbEquipmentManagement.Local\Data\main.db` を消してから流します。
 
 6. デザインをデプロイする（`C:\ClbEquipmentManagement.Local\Designs\App.zip` ができます）。
@@ -201,8 +201,9 @@ CLB Starter の初期設定（`C:\Codeer.LowCode.Blazor.Local\`）とは分け�
    Remove-Item Env:CLB_DEVICE_API_KEY
    ```
 
-   4台に1件ずつを5回、合わせて20件を送ります。20行とも `201 Created` と出て、最後に「20 件を送りました。」と出れば成功です。ブラウザの「計測値」に20行が出ます。計測時刻は、シミュレーターが出した時刻と同じ（日本時間）で出ます。DB には UTC で入っています。
+   4台に1件ずつを5回、合わせて20件を送ります。20行とも `201 Created` と出て、最後に「計測 20 件：送った 20 件、断られた 0 件、送れずに捨てた 0 件」と出れば成功です。ブラウザの「計測値」に20行が出ます。計測時刻は、シミュレーターが出した時刻と同じ（日本時間）で出ます。DB には UTC で入っています。
    引数は `--url`（送り先。既定は `https://localhost:7137`）、`--count`（何回送るか。既定は 5）、`--interval`（間の秒数。既定は 1）、`--seed`（乱数の種。既定は 42）です。
+   通信断（後送り）と時計のずれを起こす引数（`--outage`・`--skew`）は、下の「受信時刻と遅れを見る（NAK-11）」で使います。
 
 送り先は https でなければなりません。シミュレーターは、`--url` が http だと送らずに止まります（`--url が https ではありません` と出て、終了コード 2）。受信API も、http で届いた要求は https に転送せず、400（「HTTPS で送ってください」）で断ります。
 
@@ -214,6 +215,52 @@ CLB Starter の初期設定（`C:\Codeer.LowCode.Blazor.Local\`）とは分け�
 dotnet user-secrets clear --project Source\LowCodeApp.Server
 ```
 
+### 受信時刻と遅れを見る（NAK-11）
+
+計測値には、計測時刻と受信時刻の2つの時刻があります。計測時刻は機器の時計で、機器が送ってきます。受信時刻はサーバーの時計で、受信API が受け取ったときに付けます（機器からは受け取りません）。どちらも DB には UTC で入っています。
+上の「計測値を送る（NAK-06）」の1〜2が終わり、サーバーが動いている状態から始めます。
+
+NAK-06 の手順で作った DB をそのまま使う場合は、`Database\004_received_at.sql` を手順5と同じ形で流し（配列を `"004_received_at"` だけにする）、手順6のデプロイをやり直してから、サーバーを起動し直してください。NAK-06 までに入れた計測値は、受信時刻が空のままになります。
+
+1. **通信断を起こして送る。** キーの入れ方と消し方は、「計測値を送る（NAK-06）」の3と同じです。
+
+   ```powershell
+   dotnet run --project Simulator\EquipmentSimulator -- --count 12 --interval 5 --outage 4:4
+   ```
+
+   4周目から4周の間（4〜7周目）は、計測は続けますが送りません（「[4 周目] 通信断（模擬）：送らずに持ち越し 4 件」のように出ます）。持ち越した16件は、8周目にまとめて送られます。
+   1分ほどかかります。最後に「計測 48 件：送った 48 件、断られた 0 件、送れずに捨てた 0 件」と出れば成功です。
+
+2. **機器の時計をずらして送る。**
+
+   ```powershell
+   dotnet run --project Simulator\EquipmentSimulator -- --count 12 --interval 5 --skew EQ-0002:-20 --skew EQ-0004:300
+   ```
+
+   EQ-0002 の時計を 20 秒遅らせ、EQ-0004 の時計を 300 秒進めます。EQ-0004 の計測時刻は、受信時刻より後（未来）になりますが、そのまま保存されます。
+   1分ほどかかります。最後に「計測 48 件：送った 48 件、断られた 0 件、送れずに捨てた 0 件」と出れば成功です。
+
+   | 引数 | 意味 |
+   | --- | --- |
+   | `--outage 開始:周数` | 開始の周から、その周数の間、送信だけを止める（周は 1 から数える）。持ち越した値は、送れるようになったときに古い順に送る |
+   | `--skew 管理番号:秒` | その設備の時計を、秒数だけずらす（マイナスは遅れ）。何回でも指定できる |
+
+   サーバーを止めている間も、シミュレーターは送れなかった値を持ち越し、サーバーが戻ったあとに送ります。最後の周のあとに残った値は、送らずに捨てます。
+
+3. **画面で見る。**
+
+   | 画面 | 見えるもの |
+   | --- | --- |
+   | 計測値 | 計測時刻と受信時刻。並びは計測時刻の新しい順 |
+   | 受信の遅れ | 受信時刻から計測時刻を引いた秒数（遅れ（秒））。受信時刻がある行だけ |
+   | 設備（詳細） | その設備の新しい 60 件の、計測値のグラフと受信の遅れのグラフ。左が古く、右が新しい。受信時刻がある行だけ |
+
+   「受信の遅れ」の秒数は、QueryField の SQL（`DesignProjects\EquipmentManagement\design\Modules\MeasurementDelay.Query.sql`）で計算しています。SQLite 向けの SQL です。ほかの DB では、日時の差の書き方が違います。
+   グラフの横軸の時刻は、スクリプト（`Equipment.mod.cs`）で、ブラウザの時刻帯の時刻に直して表示しています。
+   一覧を設備で絞り込むときは、検索欄の「設備」の虫めがねのボタンを押し、出てきた一覧から設備を選んで OK を押します。
+
+計測時刻は秒で切り捨てて送るので、すぐ届いた値でも、遅れは 0〜1 秒ほどになります。グラフの縦軸の範囲は、表示している値に合わせて自動で決まります。遅れが小さい値ばかりのときは縦軸が縮むので、目盛りを確かめてください。
+
 ## 記事との対応
 
 記事ごとにタグを付けています。記事を書いた時点のコードは、タグを選ぶと見られます。
@@ -221,7 +268,8 @@ dotnet user-secrets clear --project Source\LowCodeApp.Server
 | タグ | 記事 | 内容 |
 | --- | --- | --- |
 | NAK-04 | [型番と個体を分けて、交換・移設の履歴が消えない設備台帳を作る](https://qiita.com/nakano-kenji/items/b9c5a9ec960ef241c2a6) | 型番と個体を分ける設備台帳 |
-| NAK-06 | （公開後に記入） | 機器シミュレーターから計測値を HTTPS で受け取る受信API |
+| NAK-06 | [機器シミュレーターから計測値を受け取る受信APIを、CLBに足す](https://qiita.com/nakano-kenji/items/700c1f97a8cf3c088686) | 機器シミュレーターから計測値を HTTPS で受け取る受信API |
+| NAK-11 | [計測値に、取得時刻と受信時刻の両方を持たせる ― 通信の遅れを値の変化と取り違えない](https://qiita.com/nakano-kenji/items/cfaf4c651c04f4066741) | 計測時刻と受信時刻、受信の遅れの一覧とグラフ、シミュレーターの通信断と時計のずれ |
 
 ## 秘密情報について
 

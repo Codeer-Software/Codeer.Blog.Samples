@@ -14,6 +14,7 @@ namespace LowCodeApp.Server.Controllers
 {
     /// <summary>
     /// 受信API: 機器から計測値を 1 件受け取り、計測値モジュール (Measurement) に保存する。
+    /// 受信時刻はサーバーが付ける (届いたときのサーバーの時計。UTC で保存する。機器からは受け取らない)。
     /// 認証は X-Api-Key ヘッダーのキー (DeviceApiKey) だけ。機器は Cookie もトークンも持たないので AutoValidateAntiforgeryToken は付けない。
     /// 保存は ModuleDataIO を通し、キーの ServiceAccount のユーザーの権限で行う (CLB の認可が効く)。
     /// </summary>
@@ -40,6 +41,9 @@ namespace LowCodeApp.Server.Controllers
         [HttpPost]
         public async Task<IActionResult> PostAsync(DeviceMeasurementRequest request)
         {
+            //0. 受信時刻: サーバーの時計で、届いたときに付ける (機器が送ってきた値は使わない。DB には UTC で入れる)
+            var receivedAtUtc = DateTimeOffset.UtcNow.UtcDateTime;
+
             //1. 計測時刻: 時差が付いているかを自分で調べてから DateTimeOffset に直し、すぐに UTC にする
             DateTime? measuredAtUtc = null;
             if (!HasOffset(request.MeasuredAt!))
@@ -98,6 +102,7 @@ namespace LowCodeApp.Server.Controllers
                 Id = newId,
                 Equipment = new LinkFieldData { Value = equipment.Id!.Value },
                 MeasuredAt = new DateTimeFieldData { Value = measuredAtUtc },
+                ReceivedAt = new DateTimeFieldData { Value = receivedAtUtc },
                 Metric = new SelectFieldData { Value = request.Metric },
                 Value = new NumberFieldData { Value = request.Value },
                 Unit = new TextFieldData { Value = request.Unit },
@@ -116,7 +121,7 @@ namespace LowCodeApp.Server.Controllers
 
             //8. 成功: 201 と保存した Id
             var id = results.FirstOrDefault()?.DestinationId;
-            _logger.LogInformation("受信API: 計測値を保存しました (キー {KeyName}、{AssetNo}、Id={Id})", KeyName, assetNo, id);
+            _logger.LogInformation("受信API: 計測値を保存しました (キー {KeyName}、{AssetNo}、Id={Id}、計測 {MeasuredAt:O}、受信 {ReceivedAt:O})", KeyName, assetNo, id, measuredAtUtc, receivedAtUtc);
             return StatusCode(StatusCodes.Status201Created, new { id });
         }
 

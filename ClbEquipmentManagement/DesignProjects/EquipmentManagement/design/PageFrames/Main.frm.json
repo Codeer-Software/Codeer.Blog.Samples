@@ -124,6 +124,31 @@
         }
       },
       {
+        "Title": "受信の遅れ",
+        "ModulePageType": "List",
+        "Module": "MeasurementDelay",
+        "ListPageDesign": {
+          "PageTitle": "受信の遅れ",
+          "UseNavigateToCreate": false,
+          "ListFieldDesign": {
+            "CanNavigateToDetail": false,
+            "SearchCondition": {
+              "LimitCount": 50,
+              "SortConditions": [
+                {
+                  "Variable": "MeasuredAt.Value",
+                  "IsDescending": true
+                }
+              ],
+              "ModuleName": "MeasurementDelay"
+            },
+            "PagerPosition": "Bottom",
+            "Name": "",
+            "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.ListFieldDesign"
+          }
+        }
+      },
+      {
         "Title": "AppUser",
         "Module": "AppUser"
       }

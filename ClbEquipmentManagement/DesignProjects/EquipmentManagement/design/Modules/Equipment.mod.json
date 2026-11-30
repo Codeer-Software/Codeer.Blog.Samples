@@ -100,6 +100,40 @@
       "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.DetailListFieldDesign"
     },
     {
+      "Series": {
+        "Series": [
+          {
+            "Name": "Value",
+            "Type": "Line"
+          }
+        ]
+      },
+      "SearchCondition": {
+        "ModuleName": "MeasurementDelay"
+      },
+      "DisplayName": "計測値",
+      "CategoryField": "ChartLabel",
+      "Name": "ValueChart",
+      "TypeFullName": "Codeer.LowCode.Bindings.ApexCharts.Designs.ApexChartFieldDesign"
+    },
+    {
+      "Series": {
+        "Series": [
+          {
+            "Name": "DelaySeconds",
+            "Type": "Bar"
+          }
+        ]
+      },
+      "SearchCondition": {
+        "ModuleName": "MeasurementDelay"
+      },
+      "DisplayName": "受信の遅れ（秒）",
+      "CategoryField": "ChartLabel",
+      "Name": "DelayChart",
+      "TypeFullName": "Codeer.LowCode.Bindings.ApexCharts.Designs.ApexChartFieldDesign"
+    },
+    {
       "Text": "",
       "RelativeField": "AssetNo",
       "Name": "AssetNoLabel",
@@ -153,6 +187,8 @@
   ],
   "DetailLayouts": {
     "": {
+      "OnBeforeInitialization": "Detail_OnBeforeInitialization",
+      "OnAfterInitialization": "Detail_OnAfterInitialization",
       "Layout": {
         "Name": "",
         "Rows": [
@@ -338,6 +374,30 @@
               {
                 "Layout": {
                   "FieldName": "Installations",
+                  "Name": "",
+                  "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.FieldLayoutDesign"
+                }
+              }
+            ]
+          },
+          {
+            "Height": 300,
+            "Columns": [
+              {
+                "Layout": {
+                  "FieldName": "ValueChart",
+                  "Name": "",
+                  "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.FieldLayoutDesign"
+                }
+              }
+            ]
+          },
+          {
+            "Height": 300,
+            "Columns": [
+              {
+                "Layout": {
+                  "FieldName": "DelayChart",
                   "Name": "",
                   "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.FieldLayoutDesign"
                 }

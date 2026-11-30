@@ -48,6 +48,14 @@
       "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.DateTimeFieldDesign"
     },
     {
+      "SaveAsUtc": true,
+      "Format": "yyyy/MM/dd HH:mm:ss",
+      "DbColumn": "received_at",
+      "DisplayName": "受信時刻",
+      "Name": "ReceivedAt",
+      "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.DateTimeFieldDesign"
+    },
+    {
       "Candidates": [
         "温度,temperature",
         "流量,flow"
@@ -83,6 +91,12 @@
       "Text": "",
       "RelativeField": "MeasuredAt",
       "Name": "MeasuredAtLabel",
+      "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.LabelFieldDesign"
+    },
+    {
+      "Text": "",
+      "RelativeField": "ReceivedAt",
+      "Name": "ReceivedAtLabel",
       "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.LabelFieldDesign"
     },
     {
@@ -194,6 +208,26 @@
             "Columns": [
               {
                 "Layout": {
+                  "FieldName": "ReceivedAtLabel",
+                  "Name": "",
+                  "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.FieldLayoutDesign"
+                },
+                "Width": 120,
+                "VerticalAlignment": "Middle"
+              },
+              {
+                "Layout": {
+                  "FieldName": "ReceivedAt",
+                  "Name": "",
+                  "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.FieldLayoutDesign"
+                }
+              }
+            ]
+          },
+          {
+            "Columns": [
+              {
+                "Layout": {
                   "FieldName": "MetricLabel",
                   "Name": "",
                   "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.FieldLayoutDesign"
@@ -267,6 +301,11 @@
           {
             "FieldName": "MeasuredAt",
             "Label": "計測時刻"
+          },
+          {
+            "FieldName": "ReceivedAt",
+            "Label": "受信時刻",
+            "Width": 180
           },
           {
             "FieldName": "Metric",
@@ -353,6 +392,41 @@
                         {
                           "Layout": {
                             "FieldName": "MeasuredAt",
+                            "Name": "",
+                            "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.FieldLayoutDesign"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.GridLayoutDesign"
+                },
+                "Width": 440
+              },
+              {
+                "Layout": {
+                  "Name": "",
+                  "Rows": [
+                    {
+                      "Margin": {
+                        "Bottom": 0
+                      },
+                      "Columns": [
+                        {
+                          "Layout": {
+                            "FieldName": "ReceivedAtLabel",
+                            "Name": "",
+                            "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.FieldLayoutDesign"
+                          },
+                          "VerticalAlignment": "Bottom"
+                        }
+                      ]
+                    },
+                    {
+                      "Columns": [
+                        {
+                          "Layout": {
+                            "FieldName": "ReceivedAt",
                             "Name": "",
                             "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.FieldLayoutDesign"
                           }

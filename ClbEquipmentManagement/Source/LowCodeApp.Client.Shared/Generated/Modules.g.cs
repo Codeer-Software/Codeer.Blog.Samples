@@ -103,11 +103,37 @@ namespace LowCodeApp.Client.Shared.Modules
         public LinkFieldData? Equipment { get; set; }
         /// <summary>計測時刻 (DateTimeField)</summary>
         public DateTimeFieldData? MeasuredAt { get; set; }
+        /// <summary>受信時刻 (DateTimeField)</summary>
+        public DateTimeFieldData? ReceivedAt { get; set; }
         /// <summary>項目 (SelectField)</summary>
         public SelectFieldData? Metric { get; set; }
         /// <summary>値 (NumberField)</summary>
         public NumberFieldData? Value { get; set; }
         /// <summary>単位 (TextField)</summary>
         public TextFieldData? Unit { get; set; }
+    }
+
+    public partial class MeasurementDelay
+    {
+        /// <summary>IdField</summary>
+        public IdFieldData? Id { get; set; }
+        /// <summary>設備 (LinkField)</summary>
+        public LinkFieldData? Equipment { get; set; }
+        /// <summary>管理番号 (TextField)</summary>
+        public TextFieldData? AssetNo { get; set; }
+        /// <summary>計測時刻 (DateTimeField)</summary>
+        public DateTimeFieldData? MeasuredAt { get; set; }
+        /// <summary>受信時刻 (DateTimeField)</summary>
+        public DateTimeFieldData? ReceivedAt { get; set; }
+        /// <summary>項目 (SelectField)</summary>
+        public SelectFieldData? Metric { get; set; }
+        /// <summary>値 (NumberField)</summary>
+        public NumberFieldData? Value { get; set; }
+        /// <summary>単位 (TextField)</summary>
+        public TextFieldData? Unit { get; set; }
+        /// <summary>遅れ（秒） (NumberField)</summary>
+        public NumberFieldData? DelaySeconds { get; set; }
+        /// <summary>TextField</summary>
+        public TextFieldData? ChartLabel { get; set; }
     }
 }

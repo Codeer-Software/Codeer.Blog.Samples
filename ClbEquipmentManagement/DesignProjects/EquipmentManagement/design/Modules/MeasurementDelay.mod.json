@@ -1,0 +1,317 @@
+{
+  "Name": "MeasurementDelay",
+  "DataSourceName": "Main",
+  "CanCreate": false,
+  "CanUpdate": false,
+  "CanDelete": false,
+  "Fields": [
+    {
+      "QuerySetting": {
+        "QuerySortType": "System",
+        "QueryPagingType": "System",
+        "Parameters": [
+          {
+            "Name": "id",
+            "DbType": "integer"
+          },
+          {
+            "Name": "equipment_id",
+            "DbType": "integer"
+          },
+          {
+            "Name": "asset_no",
+            "DbType": "text"
+          },
+          {
+            "Name": "measured_at",
+            "DbType": "datetime"
+          },
+          {
+            "Name": "received_at",
+            "DbType": "datetime"
+          },
+          {
+            "Name": "metric",
+            "DbType": "text"
+          },
+          {
+            "Name": "value",
+            "DbType": "real"
+          },
+          {
+            "Name": "unit",
+            "DbType": "text"
+          },
+          {
+            "Name": "delay_seconds",
+            "DbType": "real"
+          }
+        ]
+      },
+      "Name": "Query",
+      "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.QueryFieldDesign"
+    },
+    {
+      "DbColumn": "id",
+      "Name": "Id",
+      "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.IdFieldDesign"
+    },
+    {
+      "SearchCondition": {
+        "LimitCount": 50,
+        "ModuleName": "Equipment",
+        "Condition": {
+          "Name": "",
+          "TypeFullName": "Codeer.LowCode.Blazor.Repository.Match.MultiMatchCondition"
+        }
+      },
+      "ValueVariable": "Id.Value",
+      "DisplayTextVariable": "AssetNo.Value",
+      "DbColumn": "equipment_id",
+      "DisplayName": "設備",
+      "Name": "Equipment",
+      "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.LinkFieldDesign"
+    },
+    {
+      "DbColumn": "asset_no",
+      "DisplayName": "管理番号",
+      "Name": "AssetNo",
+      "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.TextFieldDesign"
+    },
+    {
+      "SaveAsUtc": true,
+      "Format": "yyyy/MM/dd HH:mm:ss",
+      "DbColumn": "measured_at",
+      "DisplayName": "計測時刻",
+      "Name": "MeasuredAt",
+      "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.DateTimeFieldDesign"
+    },
+    {
+      "SaveAsUtc": true,
+      "Format": "yyyy/MM/dd HH:mm:ss",
+      "DbColumn": "received_at",
+      "DisplayName": "受信時刻",
+      "Name": "ReceivedAt",
+      "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.DateTimeFieldDesign"
+    },
+    {
+      "Candidates": [
+        "温度,temperature",
+        "流量,flow"
+      ],
+      "DbColumn": "metric",
+      "DisplayName": "項目",
+      "Name": "Metric",
+      "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.SelectFieldDesign"
+    },
+    {
+      "Format": "0.0",
+      "DbColumn": "value",
+      "DisplayName": "値",
+      "Name": "Value",
+      "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.NumberFieldDesign"
+    },
+    {
+      "DbColumn": "unit",
+      "DisplayName": "単位",
+      "Name": "Unit",
+      "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.TextFieldDesign"
+    },
+    {
+      "Format": "0.0",
+      "DbColumn": "delay_seconds",
+      "DisplayName": "遅れ（秒）",
+      "Name": "DelaySeconds",
+      "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.NumberFieldDesign"
+    },
+    {
+      "Name": "ChartLabel",
+      "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.TextFieldDesign"
+    },
+    {
+      "Text": "",
+      "RelativeField": "Equipment",
+      "Name": "EquipmentLabel",
+      "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.LabelFieldDesign"
+    },
+    {
+      "Text": "",
+      "RelativeField": "MeasuredAt",
+      "Name": "MeasuredAtLabel",
+      "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.LabelFieldDesign"
+    },
+    {
+      "Text": "",
+      "RelativeField": "ReceivedAt",
+      "Name": "ReceivedAtLabel",
+      "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.LabelFieldDesign"
+    }
+  ],
+  "ListLayouts": {
+    "": {
+      "Elements": [
+        [
+          {
+            "FieldName": "AssetNo",
+            "Label": "設備",
+            "Width": 120
+          },
+          {
+            "FieldName": "MeasuredAt",
+            "Label": "計測時刻"
+          },
+          {
+            "FieldName": "ReceivedAt",
+            "Label": "受信時刻",
+            "Width": 180
+          },
+          {
+            "FieldName": "DelaySeconds",
+            "Label": "遅れ（秒）",
+            "Width": 110
+          },
+          {
+            "FieldName": "Value",
+            "Label": "値",
+            "Width": 100
+          },
+          {
+            "FieldName": "Unit",
+            "Label": "単位",
+            "Width": 100
+          }
+        ]
+      ]
+    }
+  },
+  "SearchLayouts": {
+    "": {
+      "Layout": {
+        "Name": "SearchGridLayout",
+        "Rows": [
+          {
+            "Columns": [
+              {
+                "Layout": {
+                  "Name": "",
+                  "Rows": [
+                    {
+                      "Margin": {
+                        "Bottom": 0
+                      },
+                      "Columns": [
+                        {
+                          "Layout": {
+                            "FieldName": "EquipmentLabel",
+                            "Name": "",
+                            "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.FieldLayoutDesign"
+                          },
+                          "VerticalAlignment": "Bottom"
+                        }
+                      ]
+                    },
+                    {
+                      "Columns": [
+                        {
+                          "Layout": {
+                            "FieldName": "Equipment",
+                            "Name": "",
+                            "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.FieldLayoutDesign"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.GridLayoutDesign"
+                },
+                "Width": 200
+              },
+              {
+                "Layout": {
+                  "Name": "",
+                  "Rows": [
+                    {
+                      "Margin": {
+                        "Bottom": 0
+                      },
+                      "Columns": [
+                        {
+                          "Layout": {
+                            "FieldName": "MeasuredAtLabel",
+                            "Name": "",
+                            "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.FieldLayoutDesign"
+                          },
+                          "VerticalAlignment": "Bottom"
+                        }
+                      ]
+                    },
+                    {
+                      "Columns": [
+                        {
+                          "Layout": {
+                            "FieldName": "MeasuredAt",
+                            "Name": "",
+                            "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.FieldLayoutDesign"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.GridLayoutDesign"
+                },
+                "Width": 440
+              },
+              {
+                "Layout": {
+                  "Name": "",
+                  "Rows": [
+                    {
+                      "Margin": {
+                        "Bottom": 0
+                      },
+                      "Columns": [
+                        {
+                          "Layout": {
+                            "FieldName": "ReceivedAtLabel",
+                            "Name": "",
+                            "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.FieldLayoutDesign"
+                          },
+                          "VerticalAlignment": "Bottom"
+                        }
+                      ]
+                    },
+                    {
+                      "Columns": [
+                        {
+                          "Layout": {
+                            "FieldName": "ReceivedAt",
+                            "Name": "",
+                            "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.FieldLayoutDesign"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.GridLayoutDesign"
+                },
+                "Width": 440
+              },
+              {}
+            ]
+          }
+        ],
+        "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.SearchGridLayoutDesign"
+      }
+    }
+  },
+  "ListPageFieldDesign": {
+    "CanNavigateToDetail": false,
+    "SearchCondition": {
+      "LimitCount": 50
+    },
+    "PagerPosition": "Bottom",
+    "Name": "",
+    "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.ListFieldDesign"
+  },
+  "PageTitle": "受信の遅れ"
+}
