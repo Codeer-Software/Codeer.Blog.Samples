@@ -100,6 +100,17 @@
       "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.DetailListFieldDesign"
     },
     {
+      "Text": "計測値の集計（この設備の全件。平均・最小・最大は正常の値だけ）",
+      "Style": "H5",
+      "Name": "MeasurementSummaryTitle",
+      "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.LabelFieldDesign"
+    },
+    {
+      "Text": "",
+      "Name": "MeasurementSummary",
+      "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.LabelFieldDesign"
+    },
+    {
       "Series": {
         "Series": [
           {
@@ -374,6 +385,28 @@
               {
                 "Layout": {
                   "FieldName": "Installations",
+                  "Name": "",
+                  "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.FieldLayoutDesign"
+                }
+              }
+            ]
+          },
+          {
+            "Columns": [
+              {
+                "Layout": {
+                  "FieldName": "MeasurementSummaryTitle",
+                  "Name": "",
+                  "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.FieldLayoutDesign"
+                }
+              }
+            ]
+          },
+          {
+            "Columns": [
+              {
+                "Layout": {
+                  "FieldName": "MeasurementSummary",
                   "Name": "",
                   "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.FieldLayoutDesign"
                 }

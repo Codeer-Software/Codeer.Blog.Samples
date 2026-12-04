@@ -67,10 +67,23 @@
       "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.SelectFieldDesign"
     },
     {
+      "Candidates": [
+        "正常,ok",
+        "欠測,missing",
+        "センサー異常,sensor_error"
+      ],
+      "AllowOrSearch": true,
+      "OrSearchLayoutType": "Horizontal",
+      "DbColumn": "status",
+      "DisplayName": "状態",
+      "IsRequired": true,
+      "Name": "Status",
+      "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.SelectFieldDesign"
+    },
+    {
       "Format": "0.0",
       "DbColumn": "value",
       "DisplayName": "値",
-      "IsRequired": true,
       "Name": "Value",
       "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.NumberFieldDesign"
     },
@@ -103,6 +116,12 @@
       "Text": "",
       "RelativeField": "Metric",
       "Name": "MetricLabel",
+      "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.LabelFieldDesign"
+    },
+    {
+      "Text": "",
+      "RelativeField": "Status",
+      "Name": "StatusLabel",
       "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.LabelFieldDesign"
     },
     {
@@ -248,6 +267,26 @@
             "Columns": [
               {
                 "Layout": {
+                  "FieldName": "StatusLabel",
+                  "Name": "",
+                  "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.FieldLayoutDesign"
+                },
+                "Width": 120,
+                "VerticalAlignment": "Middle"
+              },
+              {
+                "Layout": {
+                  "FieldName": "Status",
+                  "Name": "",
+                  "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.FieldLayoutDesign"
+                }
+              }
+            ]
+          },
+          {
+            "Columns": [
+              {
+                "Layout": {
                   "FieldName": "ValueLabel",
                   "Name": "",
                   "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.FieldLayoutDesign"
@@ -313,6 +352,11 @@
             "Width": 100
           },
           {
+            "FieldName": "Status",
+            "Label": "状態",
+            "Width": 120
+          },
+          {
             "FieldName": "Value",
             "Label": "値",
             "Width": 100
@@ -333,41 +377,6 @@
         "Rows": [
           {
             "Columns": [
-              {
-                "Layout": {
-                  "Name": "",
-                  "Rows": [
-                    {
-                      "Margin": {
-                        "Bottom": 0
-                      },
-                      "Columns": [
-                        {
-                          "Layout": {
-                            "FieldName": "EquipmentLabel",
-                            "Name": "",
-                            "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.FieldLayoutDesign"
-                          },
-                          "VerticalAlignment": "Bottom"
-                        }
-                      ]
-                    },
-                    {
-                      "Columns": [
-                        {
-                          "Layout": {
-                            "FieldName": "Equipment",
-                            "Name": "",
-                            "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.FieldLayoutDesign"
-                          }
-                        }
-                      ]
-                    }
-                  ],
-                  "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.GridLayoutDesign"
-                },
-                "Width": 200
-              },
               {
                 "Layout": {
                   "Name": "",
@@ -438,6 +447,46 @@
                 },
                 "Width": 440
               },
+              {}
+            ]
+          },
+          {
+            "Columns": [
+              {
+                "Layout": {
+                  "Name": "",
+                  "Rows": [
+                    {
+                      "Margin": {
+                        "Bottom": 0
+                      },
+                      "Columns": [
+                        {
+                          "Layout": {
+                            "FieldName": "EquipmentLabel",
+                            "Name": "",
+                            "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.FieldLayoutDesign"
+                          },
+                          "VerticalAlignment": "Bottom"
+                        }
+                      ]
+                    },
+                    {
+                      "Columns": [
+                        {
+                          "Layout": {
+                            "FieldName": "Equipment",
+                            "Name": "",
+                            "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.FieldLayoutDesign"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.GridLayoutDesign"
+                },
+                "Width": 200
+              },
               {
                 "Layout": {
                   "Name": "",
@@ -471,7 +520,42 @@
                   ],
                   "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.GridLayoutDesign"
                 },
-                "Width": 200
+                "Width": 160
+              },
+              {
+                "Layout": {
+                  "Name": "",
+                  "Rows": [
+                    {
+                      "Margin": {
+                        "Bottom": 0
+                      },
+                      "Columns": [
+                        {
+                          "Layout": {
+                            "FieldName": "StatusLabel",
+                            "Name": "",
+                            "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.FieldLayoutDesign"
+                          },
+                          "VerticalAlignment": "Bottom"
+                        }
+                      ]
+                    },
+                    {
+                      "Columns": [
+                        {
+                          "Layout": {
+                            "FieldName": "Status",
+                            "Name": "",
+                            "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.FieldLayoutDesign"
+                          }
+                        }
+                      ]
+                    }
+                  ],
+                  "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.GridLayoutDesign"
+                },
+                "Width": 360
               },
               {}
             ]

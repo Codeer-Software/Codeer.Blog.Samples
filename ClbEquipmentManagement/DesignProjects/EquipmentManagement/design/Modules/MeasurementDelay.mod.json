@@ -35,6 +35,10 @@
             "DbType": "text"
           },
           {
+            "Name": "status",
+            "DbType": "text"
+          },
+          {
             "Name": "value",
             "DbType": "real"
           },
@@ -105,6 +109,17 @@
       "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.SelectFieldDesign"
     },
     {
+      "Candidates": [
+        "正常,ok",
+        "欠測,missing",
+        "センサー異常,sensor_error"
+      ],
+      "DbColumn": "status",
+      "DisplayName": "状態",
+      "Name": "Status",
+      "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.SelectFieldDesign"
+    },
+    {
       "Format": "0.0",
       "DbColumn": "value",
       "DisplayName": "値",
@@ -169,6 +184,11 @@
             "FieldName": "DelaySeconds",
             "Label": "遅れ（秒）",
             "Width": 110
+          },
+          {
+            "FieldName": "Status",
+            "Label": "状態",
+            "Width": 120
           },
           {
             "FieldName": "Value",

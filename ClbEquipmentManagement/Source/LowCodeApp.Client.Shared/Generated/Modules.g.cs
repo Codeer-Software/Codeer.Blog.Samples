@@ -107,6 +107,8 @@ namespace LowCodeApp.Client.Shared.Modules
         public DateTimeFieldData? ReceivedAt { get; set; }
         /// <summary>項目 (SelectField)</summary>
         public SelectFieldData? Metric { get; set; }
+        /// <summary>状態 (SelectField)</summary>
+        public SelectFieldData? Status { get; set; }
         /// <summary>値 (NumberField)</summary>
         public NumberFieldData? Value { get; set; }
         /// <summary>単位 (TextField)</summary>
@@ -127,6 +129,8 @@ namespace LowCodeApp.Client.Shared.Modules
         public DateTimeFieldData? ReceivedAt { get; set; }
         /// <summary>項目 (SelectField)</summary>
         public SelectFieldData? Metric { get; set; }
+        /// <summary>状態 (SelectField)</summary>
+        public SelectFieldData? Status { get; set; }
         /// <summary>値 (NumberField)</summary>
         public NumberFieldData? Value { get; set; }
         /// <summary>単位 (TextField)</summary>

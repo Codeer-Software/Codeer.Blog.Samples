@@ -5,13 +5,25 @@
 //
 // 使い方: dotnet run --project Simulator/EquipmentSimulator -- [--url https://localhost:7137] [--count 5] [--interval 1] [--seed 42]
 //                                                            [--outage 開始:周数] [--skew 管理番号:秒 ...]
+//                                                            [--missing 管理番号:周 ...] [--fault 管理番号:周 ...]
+//                                                            [--zero 管理番号:周 ...] [--spike 管理番号:周:値 ...]
 //   --outage 4:4        4 周目から 4 周の間 (4〜7 周目)、送信だけを止める (計測は続ける)。周は 1 から数える。
 //                       サーバーを止めずに、同じ通信断を何度でも再現するためのもの。
 //   --skew EQ-0004:300  その設備の時計をずらす (計測時刻 = 今 + ずれ。マイナスは時計が遅れている)。何回でも書ける。
+//   --missing EQ-0001:4-6   その周は値を取れない (欠測)。status=missing で、value は送らない。
+//   --fault EQ-0002:5-8     センサー異常。status=sensor_error で、value は送らない。
+//   --zero EQ-0003:4-6      値を 0.0 にする (ポンプ停止を模す)。status=ok。
+//   --spike EQ-0004:6:850   その周だけ、決めた値を status=ok で送る (センサーが壊れているのに、機器が気づかない場合)。
+//                       この 4 つの周は 4 (1 つの周) か 4-6 (4〜6 周目)。どれも何回でも書ける。同じ設備の同じ周には 1 つだけ。
+//                       指定のない周・設備は status=ok で、乱数の値を送る。
+//                       値の乱数は、指定のある周でも今までどおり引いてから状態と値を決める
+//                       (--seed が同じなら、指定のない周の値は今までと同じになる)。
 // キーは環境変数 CLB_DEVICE_API_KEY から読む (コマンドの引数やファイルには書かない)。
 using System.Globalization;
 using System.Net.Http.Json;
 using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 Console.OutputEncoding = Encoding.UTF8;
 
@@ -25,7 +37,8 @@ Device[] devices =
 ];
 
 // ---- 引数 ----
-const string usage = "使い方: EquipmentSimulator [--url https://localhost:7137] [--count 5] [--interval 1] [--seed 42] [--outage 開始:周数] [--skew 管理番号:秒 ...]";
+const string usage = "使い方: EquipmentSimulator [--url https://localhost:7137] [--count 5] [--interval 1] [--seed 42] [--outage 開始:周数] [--skew 管理番号:秒 ...]"
+                   + " [--missing 管理番号:周 ...] [--fault 管理番号:周 ...] [--zero 管理番号:周 ...] [--spike 管理番号:周:値 ...]";
 var url = "https://localhost:7137";
 var count = 5;
 var interval = 1.0;
@@ -33,6 +46,7 @@ var seed = 42;
 var outageStart = 0;    // 0 は通信断なし
 var outageRounds = 0;
 var skews = new Dictionary<string, int>(StringComparer.Ordinal);    // 管理番号 → 時計のずれ (秒)
+var conditions = new Dictionary<(string AssetNo, int Round), Condition>();    // (管理番号, 周) → その周の状態と値
 for (var i = 0; i < args.Length; i += 2)
 {
     var text = i + 1 < args.Length ? args[i + 1] : string.Empty;
@@ -48,6 +62,12 @@ for (var i = 0; i < args.Length; i += 2)
         case "--skew":
             if (!TryParseSkew(text, devices, out var skewAssetNo, out var skewSeconds, out var skewError)) return ArgumentError(args[i], text, skewError);
             skews[skewAssetNo] = skewSeconds;
+            break;
+        case "--missing":
+        case "--fault":
+        case "--zero":
+        case "--spike":
+            if (!TryParseCondition(args[i], text, devices, conditions, out var conditionError)) return ArgumentError(args[i], text, conditionError);
             break;
         default:
             return ArgumentError(args[i], text, null);
@@ -77,10 +97,13 @@ var endpoint = new Uri(baseUri, "/api/device/measurements");
 
 using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
 http.DefaultRequestHeaders.Add("X-Api-Key", apiKey);
+// 値がない (missing・sensor_error) ときは、JSON に value を入れない
+var jsonOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web) { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
 
 var random = new Random(seed);
 var queue = new Queue<Pending>();   // 送る前の計測値 (先入れ先出し)
 var measured = 0;
+var measuredByStatus = new Dictionary<string, int>(StringComparer.Ordinal) { ["ok"] = 0, ["missing"] = 0, ["sensor_error"] = 0 };
 var sent = 0;
 var rejected = 0;
 var failedAttempts = 0;
@@ -92,13 +115,23 @@ for (var round = 1; round <= count; round++)
     foreach (var device in devices)
     {
         // 値は「中心 ± ぶれ幅」の範囲の乱数を小数 1 桁に丸めたもの
-        var value = Math.Round(device.Center + device.Spread * (decimal)(random.NextDouble() * 2 - 1), 1, MidpointRounding.AwayFromZero);
+        // (指定のある周でも乱数は必ず引く。引く回数を変えないので、--seed が同じなら指定のない周の値は今までと同じ)
+        var randomValue = Math.Round(device.Center + device.Spread * (decimal)(random.NextDouble() * 2 - 1), 1, MidpointRounding.AwayFromZero);
+        // 状態と値: 指定のない周は ok で乱数の値。missing・sensor_error は値なし、--zero は 0.0、--spike は決めた値 (どちらも ok)
+        var status = "ok";
+        decimal? value = randomValue;
+        if (conditions.TryGetValue((device.AssetNo, round), out var condition))
+        {
+            status = condition.Status;
+            value = condition.Value;
+        }
         // 計測時刻は、計測した時点の機器の時計 (このPCの時計 + その設備のずれ) を時差付きで
         // (例: 2026-11-30T10:00:00+09:00。秒より細かい部分は付けない)
         var clock = DateTimeOffset.Now.AddSeconds(skews.GetValueOrDefault(device.AssetNo));
         var measuredAt = clock.ToString("yyyy-MM-dd'T'HH:mm:sszzz", CultureInfo.InvariantCulture);
-        queue.Enqueue(new Pending(device, measuredAt, value, round));
+        queue.Enqueue(new Pending(device, measuredAt, status, value, round));
         measured++;
+        measuredByStatus[status]++;
     }
 
     // 2. 通信断 (模擬): この周は送らずに持ち越す
@@ -114,13 +147,13 @@ for (var round = 1; round <= count; round++)
     while (queue.Count > 0)
     {
         var item = queue.Peek();
-        var body = new { assetNo = item.Device.AssetNo, measuredAt = item.MeasuredAt, metric = item.Device.Metric, value = item.Value, unit = item.Device.Unit };
+        var body = new { assetNo = item.Device.AssetNo, measuredAt = item.MeasuredAt, metric = item.Device.Metric, status = item.Status, value = item.Value, unit = item.Device.Unit };
         var sentAt = DateTimeOffset.Now;
         string status;
         var stop = false;
         try
         {
-            using var response = await http.PostAsJsonAsync(endpoint, body);
+            using var response = await http.PostAsJsonAsync(endpoint, body, jsonOptions);
             var code = (int)response.StatusCode;
             status = $"{code} {response.StatusCode}";
             if (response.IsSuccessStatusCode)
@@ -148,7 +181,8 @@ for (var round = 1; round <= count; round++)
         }
         var carried = round - item.Round;
         var note = carried > 0 ? $"（{carried} 周持ち越し）" : string.Empty;
-        Console.WriteLine($"{item.Device.AssetNo}  計測 {item.MeasuredAt}  送信 {sentAt:HH:mm:ss.fff}  {item.Value.ToString(CultureInfo.InvariantCulture),6} {item.Device.Unit,-5}  → {status}{note}");
+        var valueText = item.Value?.ToString(CultureInfo.InvariantCulture) ?? "-";
+        Console.WriteLine($"{item.Device.AssetNo}  計測 {item.MeasuredAt}  送信 {sentAt:HH:mm:ss.fff}  {PadRightByWidth(StatusText(item.Status), 12)} {valueText,6} {PadRightByWidth(item.Device.Unit, 5)}  → {status}{note}");
         if (stop)
         {
             Console.WriteLine($"[{round} 周目] 送信をここで止め、{queue.Count} 件を次の周に持ち越します");
@@ -163,8 +197,25 @@ if (discarded > 0) Console.WriteLine($"最後の周のあとに送れずに残�
 queue.Clear();
 
 var attempts = failedAttempts > 0 ? $"（送れなかった試み {failedAttempts} 回。後の周で送り直した分を含む）" : string.Empty;
-Console.WriteLine($"計測 {measured} 件：送った {sent} 件、断られた {rejected} 件、送れずに捨てた {discarded} 件{attempts}");
+var byStatus = $"（正常 {measuredByStatus["ok"]}、欠測 {measuredByStatus["missing"]}、センサー異常 {measuredByStatus["sensor_error"]}）";
+Console.WriteLine($"計測 {measured} 件{byStatus}：送った {sent} 件、断られた {rejected} 件、送れずに捨てた {discarded} 件{attempts}");
 return sent == measured ? 0 : 1;
+
+// 画面に出す状態の名前
+static string StatusText(string status) => status switch
+{
+    "ok" => "正常",
+    "missing" => "欠測",
+    "sensor_error" => "センサー異常",
+    _ => status,
+};
+
+// 画面の幅 (全角は 2 文字分) で右を空白で埋める
+static string PadRightByWidth(string text, int width)
+{
+    var used = text.Sum(e => e > 0x7F ? 2 : 1);
+    return used >= width ? text : text + new string(' ', width - used);
+}
 
 // 引数の誤り: 送らずに終了コード 2
 static int ArgumentError(string name, string text, string? reason)
@@ -224,5 +275,84 @@ static bool TryParseSkew(string text, Device[] devices, out string assetNo, out 
     return true;
 }
 
+// --missing・--fault・--zero 管理番号:周、--spike 管理番号:周:値
+// (管理番号はシミュレーターの設備のどれか。周は 4 か 4-6。同じ設備の同じ周に 2 つ以上は指定できない)
+static bool TryParseCondition(string name, string text, Device[] devices, Dictionary<(string AssetNo, int Round), Condition> conditions, out string? reason)
+{
+    var isSpike = name == "--spike";
+    var parts = text.Split(':');
+    if (parts.Length != (isSpike ? 3 : 2) || parts[0].Length == 0)
+    {
+        reason = isSpike ? "管理番号:周:値 の形で書いてください。例 EQ-0004:6:850" : "管理番号:周 の形で書いてください。例 EQ-0001:4、EQ-0001:4-6";
+        return false;
+    }
+    var asset = parts[0];
+    if (!devices.Any(e => e.AssetNo == asset))
+    {
+        reason = $"管理番号 {asset} はシミュレーターの設備にありません ({string.Join("、", devices.Select(e => e.AssetNo))})";
+        return false;
+    }
+    if (!TryParseRounds(parts[1], out var first, out var last, out reason)) return false;
+    decimal? spikeValue = null;
+    if (isSpike)
+    {
+        if (!decimal.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out var v))
+        {
+            reason = "値は数値で書いてください。例 EQ-0004:6:850";
+            return false;
+        }
+        spikeValue = v;
+    }
+    var condition = name switch
+    {
+        "--missing" => new Condition(name, "missing", null),
+        "--fault" => new Condition(name, "sensor_error", null),
+        "--zero" => new Condition(name, "ok", 0.0m),
+        _ => new Condition(name, "ok", spikeValue),
+    };
+    for (var round = first; round <= last; round++)
+    {
+        if (conditions.TryGetValue((asset, round), out var other))
+        {
+            reason = $"{asset} の {round} 周目には、もう {other.Option} の指定があります。同じ設備の同じ周に指定できるのは 1 つだけです";
+            return false;
+        }
+    }
+    for (var round = first; round <= last; round++) conditions[(asset, round)] = condition;
+    reason = null;
+    return true;
+}
+
+// 周: 4 (1 つの周) か 4-6 (4〜6 周目)。周は 1 から数える
+static bool TryParseRounds(string text, out int first, out int last, out string? reason)
+{
+    first = 0;
+    last = 0;
+    var parts = text.Split('-');
+    if (parts.Length > 2
+        || !int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out var f)
+        || !int.TryParse(parts[^1], NumberStyles.None, CultureInfo.InvariantCulture, out var l))
+    {
+        reason = "周は 4 か 4-6 の形で書いてください";
+        return false;
+    }
+    if (f < 1)
+    {
+        reason = "周は 1 以上です。周は 1 から数えます";
+        return false;
+    }
+    if (l < f)
+    {
+        reason = $"周の終わり {l} が始まり {f} より前です。例 4-6";
+        return false;
+    }
+    first = f;
+    last = l;
+    reason = null;
+    return true;
+}
+
 record Device(string AssetNo, string Metric, decimal Center, decimal Spread, string Unit);
-record Pending(Device Device, string MeasuredAt, decimal Value, int Round);
+record Pending(Device Device, string MeasuredAt, string Status, decimal? Value, int Round);
+// その周の状態と値 (Option は指定した引数の名前。同じ周に重ねたときのメッセージに使う)
+record Condition(string Option, string Status, decimal? Value);
