@@ -1,4 +1,5 @@
 ﻿// 機器シミュレーター: 架空の設備 4 台の計測値を、CLB の受信API (POST /api/device/measurements) に HTTPS で送る。
+// --raw を付けると、生値の入口 (POST /api/device/raw-measurements) に、機器の決まりで作った整数の生値を送る。
 // 機器の側は CLB を知らない、という形にするため、CLB のパッケージは参照しない (HTTP と JSON だけ)。
 // 計測と送信は分けている。毎周 4 台を計測して待ち行列 (先入れ先出し) に入れ、送れるときに先頭から順に送る。
 // 送れない間は持ち越して、後の周で送る (後送り)。送る順番は入れ替えない。
@@ -6,7 +7,12 @@
 // 使い方: dotnet run --project Simulator/EquipmentSimulator -- [--url https://localhost:7137] [--count 5] [--interval 1] [--seed 42]
 //                                                            [--outage 開始:周数] [--skew 管理番号:秒 ...]
 //                                                            [--missing 管理番号:周 ...] [--fault 管理番号:周 ...]
-//                                                            [--zero 管理番号:周 ...] [--spike 管理番号:周:値 ...]
+//                                                            [--zero 管理番号:周 ...] [--spike 管理番号:周:値 ...] [--raw]
+//   --raw               生値の入口に送る。JSON は assetNo・measuredAt・metric・status・raw だけ (unit と value は送らない。
+//                       missing・sensor_error のときは raw も送らない)。生値 = (値 − 生値のオフセット) ÷ 生値の倍率 (設備ごとの決まり)。
+//                       値は取らない (--raw だけを書く)。--missing・--fault・--zero・--spike と一緒に使える。
+//                       --spike の値が生値にしたとき整数にならないときは、送らずに終了コード 2。
+//                       画面には、生値と、受信API が返した値・単位を並べて出す。
 //   --outage 4:4        4 周目から 4 周の間 (4〜7 周目)、送信だけを止める (計測は続ける)。周は 1 から数える。
 //                       サーバーを止めずに、同じ通信断を何度でも再現するためのもの。
 //   --skew EQ-0004:300  その設備の時計をずらす (計測時刻 = 今 + ずれ。マイナスは時計が遅れている)。何回でも書ける。
@@ -27,18 +33,21 @@ using System.Text.Json.Serialization;
 
 Console.OutputEncoding = Encoding.UTF8;
 
-// ---- 架空の設備 4 台 (管理番号・計測項目・中心・ぶれ幅・単位) ----
+// ---- 架空の設備 4 台 (管理番号・計測項目・中心・ぶれ幅・単位・生値の倍率・生値のオフセット) ----
+// 生値の倍率とオフセットは、機器の側の決まり (取扱説明書に書いてある、機器が値を整数にする方法)。
+// サーバーの変換ルール (conversion_rules) とは別に、ここに書く (機器は CLB を知らない、という形のため)。
+// 生値 = (値 − オフセット) ÷ 倍率。乱数の値は小数 1 桁なので、どの機器でも整数になる。
 Device[] devices =
 [
-    new("EQ-0001", "temperature", 25.0m, 0.5m, "℃"),
-    new("EQ-0002", "temperature", 40.0m, 0.5m, "℃"),
-    new("EQ-0003", "flow", 35.0m, 2.0m, "L/min"),
-    new("EQ-0004", "temperature", 120.0m, 1.0m, "℃"),
+    new("EQ-0001", "temperature", 25.0m, 0.5m, "℃", 0.1m, 0m),       // 25.3 → 253
+    new("EQ-0002", "temperature", 40.0m, 0.5m, "℃", 0.1m, 0m),       // 40.1 → 401
+    new("EQ-0003", "flow", 35.0m, 2.0m, "L/min", 0.001m, 0m),        // 35.0 → 35000
+    new("EQ-0004", "temperature", 120.0m, 1.0m, "℃", 0.01m, -40m),   // 120.3 → 16030
 ];
 
 // ---- 引数 ----
 const string usage = "使い方: EquipmentSimulator [--url https://localhost:7137] [--count 5] [--interval 1] [--seed 42] [--outage 開始:周数] [--skew 管理番号:秒 ...]"
-                   + " [--missing 管理番号:周 ...] [--fault 管理番号:周 ...] [--zero 管理番号:周 ...] [--spike 管理番号:周:値 ...]";
+                   + " [--missing 管理番号:周 ...] [--fault 管理番号:周 ...] [--zero 管理番号:周 ...] [--spike 管理番号:周:値 ...] [--raw]";
 var url = "https://localhost:7137";
 var count = 5;
 var interval = 1.0;
@@ -47,30 +56,52 @@ var outageStart = 0;    // 0 は通信断なし
 var outageRounds = 0;
 var skews = new Dictionary<string, int>(StringComparer.Ordinal);    // 管理番号 → 時計のずれ (秒)
 var conditions = new Dictionary<(string AssetNo, int Round), Condition>();    // (管理番号, 周) → その周の状態と値
-for (var i = 0; i < args.Length; i += 2)
+var raw = false;    // true なら生値の入口に送る
+// 引数は「名前と値の組」。--raw だけは値を取らない (名前だけ)
+for (var i = 0; i < args.Length; i++)
 {
+    if (args[i] == "--raw")
+    {
+        raw = true;
+        continue;
+    }
     var text = i + 1 < args.Length ? args[i + 1] : string.Empty;
-    switch (args[i])
+    var name = args[i++];
+    switch (name)
     {
         case "--url": url = text; break;
         case "--count" when int.TryParse(text, out var c) && c > 0: count = c; break;
         case "--interval" when double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var s) && s >= 0: interval = s; break;
         case "--seed" when int.TryParse(text, out var r): seed = r; break;
         case "--outage":
-            if (!TryParseOutage(text, out outageStart, out outageRounds, out var outageError)) return ArgumentError(args[i], text, outageError);
+            if (!TryParseOutage(text, out outageStart, out outageRounds, out var outageError)) return ArgumentError(name, text, outageError);
             break;
         case "--skew":
-            if (!TryParseSkew(text, devices, out var skewAssetNo, out var skewSeconds, out var skewError)) return ArgumentError(args[i], text, skewError);
+            if (!TryParseSkew(text, devices, out var skewAssetNo, out var skewSeconds, out var skewError)) return ArgumentError(name, text, skewError);
             skews[skewAssetNo] = skewSeconds;
             break;
         case "--missing":
         case "--fault":
         case "--zero":
         case "--spike":
-            if (!TryParseCondition(args[i], text, devices, conditions, out var conditionError)) return ArgumentError(args[i], text, conditionError);
+            if (!TryParseCondition(name, text, devices, conditions, out var conditionError)) return ArgumentError(name, text, conditionError);
             break;
         default:
-            return ArgumentError(args[i], text, null);
+            return ArgumentError(name, text, null);
+    }
+}
+
+// --raw のとき: --zero・--spike の値が、その機器の生値にしたとき整数になるか (ならなければ送らずに終了コード 2)
+if (raw)
+{
+    foreach (var ((assetNo, _), condition) in conditions)
+    {
+        if (condition.Value is not decimal conditionValue) continue;
+        var device = devices.First(e => e.AssetNo == assetNo);
+        if (ToRaw(device, conditionValue) == null)
+        {
+            return ArgumentError(condition.Option, condition.Text, $"生値が整数になりません ({assetNo} の生値 = (値 − {device.RawOffset.ToString(CultureInfo.InvariantCulture)}) ÷ {device.RawScale.ToString(CultureInfo.InvariantCulture)})");
+        }
     }
 }
 
@@ -93,11 +124,11 @@ if (baseUri.Scheme != Uri.UriSchemeHttps)
     Console.Error.WriteLine($"--url が https ではありません ({baseUri.Scheme})。キーを平文で送らないよう、送らずに終了します。");
     return 2;
 }
-var endpoint = new Uri(baseUri, "/api/device/measurements");
+var endpoint = new Uri(baseUri, raw ? "/api/device/raw-measurements" : "/api/device/measurements");
 
 using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
 http.DefaultRequestHeaders.Add("X-Api-Key", apiKey);
-// 値がない (missing・sensor_error) ときは、JSON に value を入れない
+// 値がない (missing・sensor_error) ときは、JSON に value を入れない (--raw のときは raw を入れない)
 var jsonOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web) { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
 
 var random = new Random(seed);
@@ -129,7 +160,10 @@ for (var round = 1; round <= count; round++)
         // (例: 2026-11-30T10:00:00+09:00。秒より細かい部分は付けない)
         var clock = DateTimeOffset.Now.AddSeconds(skews.GetValueOrDefault(device.AssetNo));
         var measuredAt = clock.ToString("yyyy-MM-dd'T'HH:mm:sszzz", CultureInfo.InvariantCulture);
-        queue.Enqueue(new Pending(device, measuredAt, status, value, round));
+        // 生値 (--raw のときだけ使う): 機器の決まりで値を整数にする。値がない (missing・sensor_error) ときは生値もない
+        // (--zero・--spike の値は引数を読んだときに整数になることを確かめてある。乱数の値は小数 1 桁なので必ず整数になる)
+        int? rawValue = raw && value is decimal v ? ToRaw(device, v) ?? throw new InvalidOperationException($"{device.AssetNo} の値 {v} が生値の整数になりません") : null;
+        queue.Enqueue(new Pending(device, measuredAt, status, value, round, rawValue));
         measured++;
         measuredByStatus[status]++;
     }
@@ -148,18 +182,28 @@ for (var round = 1; round <= count; round++)
     {
         var item = queue.Peek();
         var body = new { assetNo = item.Device.AssetNo, measuredAt = item.MeasuredAt, metric = item.Device.Metric, status = item.Status, value = item.Value, unit = item.Device.Unit };
+        // --raw のとき: unit と value は送らず、生値 (raw) を送る (missing・sensor_error のときは raw も送らない)
+        var rawBody = new { assetNo = item.Device.AssetNo, measuredAt = item.MeasuredAt, metric = item.Device.Metric, status = item.Status, raw = item.Raw };
+        RawResponse? returned = null;    // --raw のとき、受信API が返した値と単位
         var sentAt = DateTimeOffset.Now;
         string status;
         var stop = false;
         try
         {
-            using var response = await http.PostAsJsonAsync(endpoint, body, jsonOptions);
+            using var response = raw
+                ? await http.PostAsJsonAsync(endpoint, rawBody, jsonOptions)
+                : await http.PostAsJsonAsync(endpoint, body, jsonOptions);
             var code = (int)response.StatusCode;
             status = $"{code} {response.StatusCode}";
             if (response.IsSuccessStatusCode)
             {
                 queue.Dequeue();
                 sent++;
+                if (raw)
+                {
+                    try { returned = await response.Content.ReadFromJsonAsync<RawResponse>(jsonOptions); }
+                    catch (JsonException) { }    // 本文が読めなくても送れたことには変わりない (値の欄は - になる)
+                }
             }
             else if (code >= 400 && code < 500)
             {
@@ -181,8 +225,19 @@ for (var round = 1; round <= count; round++)
         }
         var carried = round - item.Round;
         var note = carried > 0 ? $"（{carried} 周持ち越し）" : string.Empty;
-        var valueText = item.Value?.ToString(CultureInfo.InvariantCulture) ?? "-";
-        Console.WriteLine($"{item.Device.AssetNo}  計測 {item.MeasuredAt}  送信 {sentAt:HH:mm:ss.fff}  {PadRightByWidth(StatusText(item.Status), 12)} {valueText,6} {PadRightByWidth(item.Device.Unit, 5)}  → {status}{note}");
+        if (raw)
+        {
+            // 生値と、受信API が返した値・単位を並べる (値は画面の計測値の一覧と同じ書式 0.0## で出す。値がない・断られた・送れなかったときは -)
+            var rawText = item.Raw?.ToString(CultureInfo.InvariantCulture) ?? "-";
+            var returnedValue = returned?.Value?.ToString("0.0##", CultureInfo.InvariantCulture) ?? "-";
+            var returnedUnit = returned?.Unit ?? "-";
+            Console.WriteLine($"{item.Device.AssetNo}  計測 {item.MeasuredAt}  送信 {sentAt:HH:mm:ss.fff}  {PadRightByWidth(StatusText(item.Status), 12)} {rawText,6} → {returnedValue,-7} {PadRightByWidth(returnedUnit, 5)}  → {status}{note}");
+        }
+        else
+        {
+            var valueText = item.Value?.ToString(CultureInfo.InvariantCulture) ?? "-";
+            Console.WriteLine($"{item.Device.AssetNo}  計測 {item.MeasuredAt}  送信 {sentAt:HH:mm:ss.fff}  {PadRightByWidth(StatusText(item.Status), 12)} {valueText,6} {PadRightByWidth(item.Device.Unit, 5)}  → {status}{note}");
+        }
         if (stop)
         {
             Console.WriteLine($"[{round} 周目] 送信をここで止め、{queue.Count} 件を次の周に持ち越します");
@@ -305,10 +360,10 @@ static bool TryParseCondition(string name, string text, Device[] devices, Dictio
     }
     var condition = name switch
     {
-        "--missing" => new Condition(name, "missing", null),
-        "--fault" => new Condition(name, "sensor_error", null),
-        "--zero" => new Condition(name, "ok", 0.0m),
-        _ => new Condition(name, "ok", spikeValue),
+        "--missing" => new Condition(name, text, "missing", null),
+        "--fault" => new Condition(name, text, "sensor_error", null),
+        "--zero" => new Condition(name, text, "ok", 0.0m),
+        _ => new Condition(name, text, "ok", spikeValue),
     };
     for (var round = first; round <= last; round++)
     {
@@ -352,7 +407,19 @@ static bool TryParseRounds(string text, out int first, out int last, out string?
     return true;
 }
 
-record Device(string AssetNo, string Metric, decimal Center, decimal Spread, string Unit);
-record Pending(Device Device, string MeasuredAt, string Status, decimal? Value, int Round);
-// その周の状態と値 (Option は指定した引数の名前。同じ周に重ねたときのメッセージに使う)
-record Condition(string Option, string Status, decimal? Value);
+// 機器の決まりで値を生値にする: 生値 = (値 − オフセット) ÷ 倍率。整数にならない・int に入らないときは null
+static int? ToRaw(Device device, decimal value)
+{
+    var rawValue = (value - device.RawOffset) / device.RawScale;
+    if (rawValue != decimal.Truncate(rawValue) || rawValue < int.MinValue || rawValue > int.MaxValue) return null;
+    return (int)rawValue;
+}
+
+// RawScale・RawOffset は機器の側の生値の決まり (サーバーの変換ルールとは別)
+record Device(string AssetNo, string Metric, decimal Center, decimal Spread, string Unit, decimal RawScale, decimal RawOffset);
+// Raw は --raw のときだけ入る (値がないときは null)
+record Pending(Device Device, string MeasuredAt, string Status, decimal? Value, int Round, int? Raw);
+// その周の状態と値 (Option・Text は指定した引数の名前と中身。同じ周に重ねたとき・生値が整数にならないときのメッセージに使う)
+record Condition(string Option, string Text, string Status, decimal? Value);
+// 生値の入口が返す本文のうち、画面に出すもの (受信API が直した値と単位)
+record RawResponse(decimal? Value, string? Unit);

@@ -73,6 +73,27 @@
         }
       },
       {
+        "Title": "変換ルール",
+        "Module": "ConversionRule",
+        "ListPageDesign": {
+          "ListFieldDesign": {
+            "CanNavigateToDetail": true,
+            "SearchCondition": {
+              "LimitCount": 50,
+              "SortConditions": [
+                {
+                  "Variable": "Id.Value"
+                }
+              ],
+              "ModuleName": "ConversionRule"
+            },
+            "PagerPosition": "Bottom",
+            "Name": "",
+            "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.ListFieldDesign"
+          }
+        }
+      },
+      {
         "Title": "設置履歴",
         "Module": "Installation",
         "ListPageDesign": {

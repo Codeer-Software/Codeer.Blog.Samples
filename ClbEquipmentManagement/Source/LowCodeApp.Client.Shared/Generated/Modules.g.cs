@@ -25,6 +25,32 @@ namespace LowCodeApp.Client.Shared.Modules
         public SessionRevokeButtonFieldData? 全端末ログアウト { get; set; }
     }
 
+    public partial class ConversionRule
+    {
+        /// <summary>IdField</summary>
+        public IdFieldData? Id { get; set; }
+        /// <summary>名前 (TextField)</summary>
+        public TextFieldData? RuleName { get; set; }
+        /// <summary>機種 (LinkField)</summary>
+        public LinkFieldData? DeviceModel { get; set; }
+        /// <summary>項目 (SelectField)</summary>
+        public SelectFieldData? Metric { get; set; }
+        /// <summary>生値の単位 (TextField)</summary>
+        public TextFieldData? RawUnit { get; set; }
+        /// <summary>倍率 (NumberField)</summary>
+        public NumberFieldData? Scale { get; set; }
+        /// <summary>オフセット（業務の単位。倍率のあとに足す） (NumberField)</summary>
+        public NumberFieldData? OffsetValue { get; set; }
+        /// <summary>確認用の生値 (NumberField)</summary>
+        public NumberFieldData? ExampleRaw { get; set; }
+        /// <summary>確認用の値 (NumberField)</summary>
+        public NumberFieldData? ExampleValue { get; set; }
+        /// <summary>有効 (BooleanField)</summary>
+        public BooleanFieldData? IsActive { get; set; }
+        /// <summary>備考 (TextField)</summary>
+        public TextFieldData? Note { get; set; }
+    }
+
     public partial class DeviceModel
     {
         /// <summary>IdField</summary>
@@ -113,6 +139,10 @@ namespace LowCodeApp.Client.Shared.Modules
         public NumberFieldData? Value { get; set; }
         /// <summary>単位 (TextField)</summary>
         public TextFieldData? Unit { get; set; }
+        /// <summary>生値 (NumberField)</summary>
+        public NumberFieldData? RawValue { get; set; }
+        /// <summary>変換ルール (LinkField)</summary>
+        public LinkFieldData? ConversionRule { get; set; }
     }
 
     public partial class MeasurementDelay
