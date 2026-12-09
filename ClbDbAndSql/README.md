@@ -15,7 +15,7 @@ Qiita の連載で使ったサンプルです。DB と SQL の側から Codeer.L
 | [02_NullEmptyStringZero](02_NullEmptyStringZero/) | [NULL・空文字・0 を Codeer.LowCode.Blazor (CLB) の画面で混同しない](https://qiita.com/shinsuke-oda/items/54b1fad21c6146d9146a) | NULL・空文字・0 の表示、保存、検索での扱いと、状態の列への作り替え |
 | [03_DecimalPrecisionAndRounding](03_DecimalPrecisionAndRounding/) | [金額と数量を Codeer.LowCode.Blazor (CLB) で扱う前に、桁と丸めを決める](https://qiita.com/shinsuke-oda/items/0b1ae9400157fa3faa9f) | 数値のフィールドの桁の設定と、スクリプトでの金額の計算と丸め方 |
 | [04_DateTimeAndTimeZone](04_DateTimeAndTimeZone/) | [日付と時刻の列を Codeer.LowCode.Blazor (CLB) に取り込んだら、日本時間か UTC かを設定で合わせる](https://qiita.com/shinsuke-oda/items/f174164b5d363dd2b2af) | 日付・時刻・日時の列と、フィールドの種類、「UTCとして保存」の設定 |
-| [05_BusinessCodeAndPrimaryKey](05_BusinessCodeAndPrimaryKey/) | [業務コードが主キーの テーブル を Codeer.LowCode.Blazor (CLB) に取り込み、コード と名前で選べる画面にする](https://qiita.com/shinsuke-oda/items/e27569dec8f499783333) | 業務コードが主キーのマスタの Id の設定と、外部キーの列のリンク、コードを変えたときの違い |
+| [05_BusinessCodeAndPrimaryKey](05_BusinessCodeAndPrimaryKey/) | [既存 DB の業務コードで顧客・仕入先を選べる画面を作る ― Codeer.LowCode.Blazor (CLB) で2通りの主キーを扱う](https://qiita.com/shinsuke-oda/items/e27569dec8f499783333) | 業務コードが主キーのマスタの Id の設定と、外部キーの列のリンク、コードを変えたときの違い |
 
 動かし方は、それぞれのフォルダの README に書いています。
 
