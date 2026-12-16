@@ -21,24 +21,48 @@
             "DbType": "text"
           },
           {
-            "Name": "model_name",
-            "DbType": "text"
-          },
-          {
-            "Name": "serial_no",
-            "DbType": "text"
-          },
-          {
             "Name": "status",
             "DbType": "text"
+          },
+          {
+            "Name": "offline_after_seconds",
+            "DbType": "integer"
           },
           {
             "Name": "current_location",
             "DbType": "text"
           },
           {
-            "Name": "installed_on",
-            "DbType": "DATE"
+            "Name": "last_received_at",
+            "DbType": "datetime"
+          },
+          {
+            "Name": "last_measured_at",
+            "DbType": "datetime"
+          },
+          {
+            "Name": "last_status",
+            "DbType": "text"
+          },
+          {
+            "Name": "last_value",
+            "DbType": "real"
+          },
+          {
+            "Name": "last_unit",
+            "DbType": "text"
+          },
+          {
+            "Name": "checked_at",
+            "DbType": "datetime"
+          },
+          {
+            "Name": "elapsed_seconds",
+            "DbType": "integer"
+          },
+          {
+            "Name": "link_state",
+            "DbType": "text"
           }
         ]
       },
@@ -71,20 +95,8 @@
       "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.TextFieldDesign"
     },
     {
-      "DbColumn": "model_name",
-      "DisplayName": "機種名",
-      "Name": "ModelName",
-      "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.TextFieldDesign"
-    },
-    {
-      "DbColumn": "serial_no",
-      "DisplayName": "製造番号",
-      "Name": "SerialNo",
-      "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.TextFieldDesign"
-    },
-    {
       "DbColumn": "status",
-      "DisplayName": "状態",
+      "DisplayName": "台帳の状態",
       "Name": "Status",
       "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.TextFieldDesign"
     },
@@ -95,48 +107,99 @@
       "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.TextFieldDesign"
     },
     {
-      "DbColumn": "installed_on",
-      "DisplayName": "設置開始日",
-      "Name": "InstalledOn",
-      "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.DateFieldDesign"
+      "Candidates": [
+        "● 受信中,online",
+        "× 未接続,offline",
+        "？ 未受信,never",
+        "－ 対象外,excluded"
+      ],
+      "DbColumn": "link_state",
+      "DisplayName": "通信の状態",
+      "Name": "LinkState",
+      "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.SelectFieldDesign"
+    },
+    {
+      "SaveAsUtc": true,
+      "Format": "yyyy/MM/dd HH:mm:ss",
+      "DbColumn": "last_received_at",
+      "DisplayName": "最終受信",
+      "Name": "LastReceivedAt",
+      "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.DateTimeFieldDesign"
+    },
+    {
+      "Format": "#,0",
+      "DbColumn": "elapsed_seconds",
+      "DisplayName": "経過（秒）",
+      "Name": "ElapsedSeconds",
+      "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.NumberFieldDesign"
+    },
+    {
+      "Candidates": [
+        "正常,ok",
+        "欠測,missing",
+        "センサー異常,sensor_error"
+      ],
+      "DbColumn": "last_status",
+      "DisplayName": "最後の報告",
+      "Name": "LastStatus",
+      "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.SelectFieldDesign"
+    },
+    {
+      "Format": "0.0##",
+      "DbColumn": "last_value",
+      "DisplayName": "値",
+      "Name": "LastValue",
+      "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.NumberFieldDesign"
+    },
+    {
+      "DbColumn": "last_unit",
+      "DisplayName": "単位",
+      "Name": "LastUnit",
+      "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.TextFieldDesign"
+    },
+    {
+      "DisplayName": "値",
+      "Name": "LastValueText",
+      "IgnoreModification": true,
+      "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.TextFieldDesign"
+    },
+    {
+      "SaveAsUtc": true,
+      "Format": "yyyy/MM/dd HH:mm:ss",
+      "DbColumn": "last_measured_at",
+      "DisplayName": "計測時刻",
+      "Name": "LastMeasuredAt",
+      "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.DateTimeFieldDesign"
+    },
+    {
+      "SaveAsUtc": true,
+      "Format": "yyyy/MM/dd HH:mm:ss",
+      "DbColumn": "checked_at",
+      "DisplayName": "判定時刻",
+      "Name": "CheckedAt",
+      "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.DateTimeFieldDesign"
+    },
+    {
+      "Text": "［検索］を押すと、今の時刻で判定し直します",
+      "Name": "SearchNote",
+      "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.LabelFieldDesign"
     }
   ],
   "ListLayouts": {
     "": {
       "DataOnlyFields": [
         "EquipmentId",
-        "AssetNo"
+        "AssetNo",
+        "LastValue",
+        "LastUnit"
       ],
+      "OnAfterInitialization": "List_OnAfterInitialization",
       "Elements": [
         [
           {
             "FieldName": "AssetNoLink",
             "Label": "管理番号",
-            "Width": 110,
-            "CanUserSort": false
-          },
-          {
-            "FieldName": "ModelCode",
-            "Label": "型番",
-            "Width": 110,
-            "CanUserSort": false
-          },
-          {
-            "FieldName": "ModelName",
-            "Label": "機種名",
-            "Width": 140,
-            "CanUserSort": false
-          },
-          {
-            "FieldName": "SerialNo",
-            "Label": "製造番号",
-            "Width": 130,
-            "CanUserSort": false
-          },
-          {
-            "FieldName": "Status",
-            "Label": "状態",
-            "Width": 90,
+            "Width": 84,
             "CanUserSort": false
           },
           {
@@ -145,9 +208,52 @@
             "CanUserSort": false
           },
           {
-            "FieldName": "InstalledOn",
-            "Label": "設置開始日",
-            "Width": 130,
+            "FieldName": "Status",
+            "Label": "台帳の状態",
+            "Width": 96,
+            "CanUserSort": false
+          },
+          {
+            "FieldName": "LinkState",
+            "Label": "通信の状態",
+            "Width": 96,
+            "CanUserSort": false
+          },
+          {
+            "FieldName": "LastReceivedAt",
+            "Label": "最終受信",
+            "Width": 96,
+            "CanUserSort": false
+          },
+          {
+            "FieldName": "ElapsedSeconds",
+            "Label": "経過（秒）",
+            "Width": 96,
+            "CanUserSort": false,
+            "HorizontalAlignment": "End"
+          },
+          {
+            "FieldName": "LastStatus",
+            "Label": "最後の報告",
+            "Width": 120,
+            "CanUserSort": false
+          },
+          {
+            "FieldName": "LastValueText",
+            "Label": "値",
+            "Width": 92,
+            "CanUserSort": false
+          },
+          {
+            "FieldName": "LastMeasuredAt",
+            "Label": "計測時刻",
+            "Width": 96,
+            "CanUserSort": false
+          },
+          {
+            "FieldName": "CheckedAt",
+            "Label": "判定時刻",
+            "Width": 96,
             "CanUserSort": false
           }
         ]
@@ -161,7 +267,13 @@
         "Rows": [
           {
             "Columns": [
-              {}
+              {
+                "Layout": {
+                  "FieldName": "SearchNote",
+                  "Name": "",
+                  "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.FieldLayoutDesign"
+                }
+              }
             ]
           }
         ],

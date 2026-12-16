@@ -60,10 +60,17 @@
         "廃棄"
       ],
       "DbColumn": "status",
-      "DisplayName": "状態",
+      "DisplayName": "台帳の状態",
       "IsRequired": true,
       "Name": "Status",
       "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.SelectFieldDesign"
+    },
+    {
+      "Format": "0",
+      "DbColumn": "offline_after_seconds",
+      "DisplayName": "未接続とみなす秒数",
+      "Name": "OfflineAfterSeconds",
+      "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.NumberFieldDesign"
     },
     {
       "DbColumn": "note",
@@ -180,6 +187,12 @@
     },
     {
       "Text": "",
+      "RelativeField": "OfflineAfterSeconds",
+      "Name": "OfflineAfterSecondsLabel",
+      "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.LabelFieldDesign"
+    },
+    {
+      "Text": "",
       "RelativeField": "Note",
       "Name": "NoteLabel",
       "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.LabelFieldDesign"
@@ -235,7 +248,7 @@
                   "Name": "",
                   "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.FieldLayoutDesign"
                 },
-                "Width": 120,
+                "Width": 160,
                 "VerticalAlignment": "Middle"
               },
               {
@@ -255,7 +268,7 @@
                   "Name": "",
                   "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.FieldLayoutDesign"
                 },
-                "Width": 120,
+                "Width": 160,
                 "VerticalAlignment": "Middle"
               },
               {
@@ -275,7 +288,7 @@
                   "Name": "",
                   "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.FieldLayoutDesign"
                 },
-                "Width": 120,
+                "Width": 160,
                 "VerticalAlignment": "Middle"
               },
               {
@@ -296,7 +309,7 @@
                   "Name": "",
                   "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.FieldLayoutDesign"
                 },
-                "Width": 120,
+                "Width": 160,
                 "VerticalAlignment": "Middle"
               },
               {
@@ -317,7 +330,7 @@
                   "Name": "",
                   "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.FieldLayoutDesign"
                 },
-                "Width": 120,
+                "Width": 160,
                 "VerticalAlignment": "Middle"
               },
               {
@@ -337,7 +350,7 @@
                   "Name": "",
                   "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.FieldLayoutDesign"
                 },
-                "Width": 120,
+                "Width": 160,
                 "VerticalAlignment": "Middle"
               },
               {
@@ -353,11 +366,31 @@
             "Columns": [
               {
                 "Layout": {
+                  "FieldName": "OfflineAfterSecondsLabel",
+                  "Name": "",
+                  "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.FieldLayoutDesign"
+                },
+                "Width": 160,
+                "VerticalAlignment": "Middle"
+              },
+              {
+                "Layout": {
+                  "FieldName": "OfflineAfterSeconds",
+                  "Name": "",
+                  "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.FieldLayoutDesign"
+                }
+              }
+            ]
+          },
+          {
+            "Columns": [
+              {
+                "Layout": {
                   "FieldName": "NoteLabel",
                   "Name": "",
                   "TypeFullName": "Codeer.LowCode.Blazor.Repository.Design.FieldLayoutDesign"
                 },
-                "Width": 120,
+                "Width": 160,
                 "VerticalAlignment": "Middle"
               },
               {
@@ -475,7 +508,7 @@
           },
           {
             "FieldName": "Status",
-            "Label": "状態"
+            "Label": "台帳の状態"
           }
         ]
       ]

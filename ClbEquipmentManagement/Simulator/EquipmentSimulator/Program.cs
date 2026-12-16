@@ -8,7 +8,8 @@
 //                                                            [--outage 開始:周数] [--skew 管理番号:秒 ...]
 //                                                            [--missing 管理番号:周 ...] [--fault 管理番号:周 ...]
 //                                                            [--zero 管理番号:周 ...] [--spike 管理番号:周:値 ...] [--raw]
-//   --raw               生値の入口に送る。JSON は assetNo・measuredAt・metric・status・raw だけ (unit と value は送らない。
+//                                                            [--stop 管理番号:周 ...]
+//   --raw             生値の入口に送る。JSON は assetNo・measuredAt・metric・status・raw だけ (unit と value は送らない。
 //                       missing・sensor_error のときは raw も送らない)。生値 = (値 − 生値のオフセット) ÷ 生値の倍率 (設備ごとの決まり)。
 //                       値は取らない (--raw だけを書く)。--missing・--fault・--zero・--spike と一緒に使える。
 //                       --spike の値が生値にしたとき整数にならないときは、送らずに終了コード 2。
@@ -24,6 +25,11 @@
 //                       指定のない周・設備は status=ok で、乱数の値を送る。
 //                       値の乱数は、指定のある周でも今までどおり引いてから状態と値を決める
 //                       (--seed が同じなら、指定のない周の値は今までと同じになる)。
+//   --stop EQ-0004:20       その周から、その設備は計測も送信もしない (電源が切れた・線が抜けたことを模す)。周は 1 つの周だけ (20 など)。
+//                       何回でも書けるが、同じ設備には 1 つだけ。止まる前の周に計測して待ち行列に残っている分は、今までどおり送る。
+//                       止まった周に 1 回だけ、その設備の行の代わりに「止めています」の行を出す。
+//                       止まったあとの周に --missing・--fault・--zero・--spike の指定があっても、エラーにはせず、使わない (止まっているほうを優先)。
+//                       値の乱数は、止まった周でも今までどおり引いてから捨てる (--seed が同じなら、止めていない設備の値は今までと同じになる)。
 // キーは環境変数 CLB_DEVICE_API_KEY から読む (コマンドの引数やファイルには書かない)。
 using System.Globalization;
 using System.Net.Http.Json;
@@ -47,7 +53,8 @@ Device[] devices =
 
 // ---- 引数 ----
 const string usage = "使い方: EquipmentSimulator [--url https://localhost:7137] [--count 5] [--interval 1] [--seed 42] [--outage 開始:周数] [--skew 管理番号:秒 ...]"
-                   + " [--missing 管理番号:周 ...] [--fault 管理番号:周 ...] [--zero 管理番号:周 ...] [--spike 管理番号:周:値 ...] [--raw]";
+                   + " [--missing 管理番号:周 ...] [--fault 管理番号:周 ...] [--zero 管理番号:周 ...] [--spike 管理番号:周:値 ...] [--raw]"
+                   + " [--stop 管理番号:周 ...]";
 var url = "https://localhost:7137";
 var count = 5;
 var interval = 1.0;
@@ -56,6 +63,7 @@ var outageStart = 0;    // 0 は通信断なし
 var outageRounds = 0;
 var skews = new Dictionary<string, int>(StringComparer.Ordinal);    // 管理番号 → 時計のずれ (秒)
 var conditions = new Dictionary<(string AssetNo, int Round), Condition>();    // (管理番号, 周) → その周の状態と値
+var stops = new Dictionary<string, int>(StringComparer.Ordinal);    // 管理番号 → 止まる周 (その周から計測も送信もしない)
 var raw = false;    // true なら生値の入口に送る
 // 引数は「名前と値の組」。--raw だけは値を取らない (名前だけ)
 for (var i = 0; i < args.Length; i++)
@@ -85,6 +93,9 @@ for (var i = 0; i < args.Length; i++)
         case "--zero":
         case "--spike":
             if (!TryParseCondition(name, text, devices, conditions, out var conditionError)) return ArgumentError(name, text, conditionError);
+            break;
+        case "--stop":
+            if (!TryParseStop(text, devices, stops, out var stopError)) return ArgumentError(name, text, stopError);
             break;
         default:
             return ArgumentError(name, text, null);
@@ -148,6 +159,13 @@ for (var round = 1; round <= count; round++)
         // 値は「中心 ± ぶれ幅」の範囲の乱数を小数 1 桁に丸めたもの
         // (指定のある周でも乱数は必ず引く。引く回数を変えないので、--seed が同じなら指定のない周の値は今までと同じ)
         var randomValue = Math.Round(device.Center + device.Spread * (decimal)(random.NextDouble() * 2 - 1), 1, MidpointRounding.AwayFromZero);
+        // --stop: 止まる周から、その設備は計測も送信もしない (乱数は上で引いてから捨てる。この周の --missing などの指定も使わない)。
+        // 止まった周にだけ、待ち行列に「止めた」印を入れる (送る順の、その設備の行の位置に 1 回だけ出すため。送らない・数えない)
+        if (stops.TryGetValue(device.AssetNo, out var stopRound) && round >= stopRound)
+        {
+            if (round == stopRound) queue.Enqueue(new Pending(device, string.Empty, string.Empty, null, round, null, Stopped: true));
+            continue;
+        }
         // 状態と値: 指定のない周は ok で乱数の値。missing・sensor_error は値なし、--zero は 0.0、--spike は決めた値 (どちらも ok)
         var status = "ok";
         decimal? value = randomValue;
@@ -171,7 +189,7 @@ for (var round = 1; round <= count; round++)
     // 2. 通信断 (模擬): この周は送らずに持ち越す
     if (outageStart > 0 && round >= outageStart && round < outageStart + outageRounds)
     {
-        Console.WriteLine($"[{round} 周目] 通信断（模擬）：送らずに持ち越し {queue.Count} 件");
+        Console.WriteLine($"[{round} 周目] 通信断（模擬）：送らずに持ち越し {PendingCount(queue)} 件");
         continue;
     }
 
@@ -181,6 +199,13 @@ for (var round = 1; round <= count; round++)
     while (queue.Count > 0)
     {
         var item = queue.Peek();
+        // 「止めた」印: 送らずに外し、その設備の行の代わりに 1 回だけ出す
+        if (item.Stopped)
+        {
+            queue.Dequeue();
+            Console.WriteLine(StoppedText(item));
+            continue;
+        }
         var body = new { assetNo = item.Device.AssetNo, measuredAt = item.MeasuredAt, metric = item.Device.Metric, status = item.Status, value = item.Value, unit = item.Device.Unit };
         // --raw のとき: unit と value は送らず、生値 (raw) を送る (missing・sensor_error のときは raw も送らない)
         var rawBody = new { assetNo = item.Device.AssetNo, measuredAt = item.MeasuredAt, metric = item.Device.Metric, status = item.Status, raw = item.Raw };
@@ -240,14 +265,16 @@ for (var round = 1; round <= count; round++)
         }
         if (stop)
         {
-            Console.WriteLine($"[{round} 周目] 送信をここで止め、{queue.Count} 件を次の周に持ち越します");
+            Console.WriteLine($"[{round} 周目] 送信をここで止め、{PendingCount(queue)} 件を次の周に持ち越します");
             break;
         }
     }
 }
 
 // 4. 最後の周のあとに残った値は、送らずに捨てる (ファイルには残さない)
-var discarded = queue.Count;
+// (通信断の間に止まった設備の「止めた」印が残っていたら、ここで 1 回だけ出す。印は数えない)
+foreach (var item in queue.Where(e => e.Stopped)) Console.WriteLine(StoppedText(item));
+var discarded = PendingCount(queue);
 if (discarded > 0) Console.WriteLine($"最後の周のあとに送れずに残った {discarded} 件は、送らずに捨てます。");
 queue.Clear();
 
@@ -264,6 +291,12 @@ static string StatusText(string status) => status switch
     "sensor_error" => "センサー異常",
     _ => status,
 };
+
+// 待ち行列の、送る計測値の件数 (「止めた」印は数えない)
+static int PendingCount(Queue<Pending> queue) => queue.Count(e => !e.Stopped);
+
+// --stop で止まった設備の行 (止まった周に 1 回だけ出す)
+static string StoppedText(Pending item) => $"{item.Device.AssetNo}  （{item.Round} 周目から止めています。計測も送信もしません）";
 
 // 画面の幅 (全角は 2 文字分) で右を空白で埋める
 static string PadRightByWidth(string text, int width)
@@ -378,6 +411,36 @@ static bool TryParseCondition(string name, string text, Device[] devices, Dictio
     return true;
 }
 
+// --stop 管理番号:周 (管理番号はシミュレーターの設備のどれか。周は 1 以上の整数で、1 つの周だけ。同じ設備には 1 つだけ)
+static bool TryParseStop(string text, Device[] devices, Dictionary<string, int> stops, out string? reason)
+{
+    var parts = text.Split(':');
+    if (parts.Length != 2 || parts[0].Length == 0)
+    {
+        reason = "管理番号:周 の形で書いてください。例 EQ-0004:20";
+        return false;
+    }
+    var asset = parts[0];
+    if (!devices.Any(e => e.AssetNo == asset))
+    {
+        reason = $"管理番号 {asset} はシミュレーターの設備にありません ({string.Join("、", devices.Select(e => e.AssetNo))})";
+        return false;
+    }
+    if (!int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var round) || round < 1)
+    {
+        reason = "周は 1 以上の整数で書いてください。周は 1 から数えます。例 EQ-0004:20";
+        return false;
+    }
+    if (stops.TryGetValue(asset, out var other))
+    {
+        reason = $"{asset} には、もう --stop {asset}:{other} の指定があります。止める周は 1 つの設備に 1 つだけです";
+        return false;
+    }
+    stops[asset] = round;
+    reason = null;
+    return true;
+}
+
 // 周: 4 (1 つの周) か 4-6 (4〜6 周目)。周は 1 から数える
 static bool TryParseRounds(string text, out int first, out int last, out string? reason)
 {
@@ -418,7 +481,8 @@ static int? ToRaw(Device device, decimal value)
 // RawScale・RawOffset は機器の側の生値の決まり (サーバーの変換ルールとは別)
 record Device(string AssetNo, string Metric, decimal Center, decimal Spread, string Unit, decimal RawScale, decimal RawOffset);
 // Raw は --raw のときだけ入る (値がないときは null)
-record Pending(Device Device, string MeasuredAt, string Status, decimal? Value, int Round, int? Raw);
+// Stopped は --stop で止まった周の「止めた」印 (計測値ではない。送らない・数えない)
+record Pending(Device Device, string MeasuredAt, string Status, decimal? Value, int Round, int? Raw, bool Stopped = false);
 // その周の状態と値 (Option・Text は指定した引数の名前と中身。同じ周に重ねたとき・生値が整数にならないときのメッセージに使う)
 record Condition(string Option, string Text, string Status, decimal? Value);
 // 生値の入口が返す本文のうち、画面に出すもの (受信API が直した値と単位)
