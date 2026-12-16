@@ -1,0 +1,14 @@
+{
+  "ConnectionStrings": {
+    "Main": "Data Source=C:\\ClbDbAndSql.Local\\06\\Data\\main.db;Foreign Keys=True;",
+    "Legacy": "Server=localhost;Database=clb_blog_06;Integrated Security=True;TrustServerCertificate=True;"
+  },
+  "CurrentDeployInfoName": "local",
+  "DeployInfo": {
+    "local": {
+      "DeployMethod": "FileSystem",
+      "Directory": "C:\\ClbDbAndSql.Local\\06\\Designs",
+      "AllowCliDeploy": true
+    }
+  }
+}
