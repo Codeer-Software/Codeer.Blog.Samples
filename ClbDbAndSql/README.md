@@ -16,7 +16,7 @@ Qiita の連載で使ったサンプルです。DB と SQL の側から Codeer.L
 | [03_DecimalPrecisionAndRounding](03_DecimalPrecisionAndRounding/) | [金額と数量を Codeer.LowCode.Blazor (CLB) で扱う前に、桁と丸めを決める](https://qiita.com/shinsuke-oda/items/0b1ae9400157fa3faa9f) | 数値のフィールドの桁の設定と、スクリプトでの金額の計算と丸め方 |
 | [04_DateTimeAndTimeZone](04_DateTimeAndTimeZone/) | [日付と時刻の列を Codeer.LowCode.Blazor (CLB) に取り込んだら、日本時間か UTC かを設定で合わせる](https://qiita.com/shinsuke-oda/items/f174164b5d363dd2b2af) | 日付・時刻・日時の列と、フィールドの種類、「UTCとして保存」の設定 |
 | [05_BusinessCodeAndPrimaryKey](05_BusinessCodeAndPrimaryKey/) | [既存 DB の業務コードで顧客・仕入先を選べる画面を作る ― Codeer.LowCode.Blazor (CLB) で2通りの主キーを扱う](https://qiita.com/shinsuke-oda/items/e27569dec8f499783333) | 業務コードが主キーのマスタの Id の設定と、外部キーの列のリンク、コードを変えたときの違い |
-| [06_DeletingReferencedMaster](06_DeletingReferencedMaster/) | [使わなくなった部門を、過去のデータを残したまま選べなくする ― Codeer.LowCode.Blazor (CLB) で物理削除・退避・利用停止・論理削除を比べる](https://qiita.com/shinsuke-oda/items/11cc6fcbfb142795879c) | 参照されているマスタの物理削除・退避・利用停止・論理削除と、外部キー制約の動き |
+| [06_DeletingReferencedMaster](06_DeletingReferencedMaster/) | [廃止した部門を選択候補から外し、既存社員の所属表示を残す ― Elaphos で利用停止と論理削除を比較](https://qiita.com/shinsuke-oda/items/11cc6fcbfb142795879c) | 参照されているマスタの物理削除・退避・利用停止・論理削除と、外部キー制約の動き |
 
 動かし方は、それぞれのフォルダの README に書いています。
 
